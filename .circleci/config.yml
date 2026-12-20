@@ -1,4 +1,4 @@
-version: 2
+version: 2.1
 jobs:
   build_binaries:
     docker:
@@ -72,16 +72,16 @@ jobs:
       - run:
           command: .circleci/check_gotest.sh
           environment:
-            - TEST_BUILD_TAGS: "integration,boltdb,redis,vault"
-            - TEST_EXTRA_BUILD_FLAGS: "-race"
-            - GO_VERSIONS: 1.21.0
+            TEST_BUILD_TAGS: "integration,boltdb,redis,vault"
+            TEST_EXTRA_BUILD_FLAGS: "-race"
+            GO_VERSIONS: 1.21.0
       # run tests with redis + tls using separate redis' container with tls
       - run:
           command: .circleci/check_gotest.sh
           environment:
-            - GO_VERSIONS: 1.21.0
-            - TEST_REDIS_HOSTPORT: "localhost:6380"
-            - TEST_BUILD_TAGS: "integration,redis,tls"
+            GO_VERSIONS: 1.21.0
+            TEST_REDIS_HOSTPORT: "localhost:6380"
+            TEST_BUILD_TAGS: "integration,redis,tls"
       # check python wrapper
       - run: PYTHONPATH=`pwd`/wrappers/python python3 wrappers/python/acrawriter/tests.py
 
@@ -125,8 +125,8 @@ jobs:
       - run:
           command: .circleci/check_gotest.sh
           environment:
-            - TEST_BUILD_TAGS: "integration,postgresql"
-            - GO_VERSIONS: 1.21.0
+            TEST_BUILD_TAGS: "integration,postgresql"
+            GO_VERSIONS: 1.21.0
       # each iteration pass to test different ports for forks to avoid problems with TCP TIME WAIT between tests
       - run:
           name: Integration tests (keystore v1)
@@ -179,8 +179,8 @@ jobs:
       - run:
           command: .circleci/check_gotest.sh
           environment:
-            - TEST_BUILD_TAGS: "integration,postgresql"
-            - GO_VERSIONS: 1.21.0
+            TEST_BUILD_TAGS: "integration,postgresql"
+            GO_VERSIONS: 1.21.0
       # testing
       # generate test data for integration tests
       - run: python3 tests/generate_random_data.py
@@ -417,8 +417,8 @@ jobs:
       - run:
           command: .circleci/check_gotest.sh
           environment:
-            - TEST_BUILD_TAGS: "integration,mysql"
-            - GO_VERSIONS: 1.21.0
+            TEST_BUILD_TAGS: "integration,mysql"
+            GO_VERSIONS: 1.21.0
       # testing
       # generate test data for integration tests
       - run: python3 tests/generate_random_data.py
@@ -531,8 +531,8 @@ jobs:
       - run:
           command: .circleci/check_gotest.sh
           environment:
-            - TEST_BUILD_TAGS: "integration,mysql"
-            - GO_VERSIONS: 1.21.0
+            TEST_BUILD_TAGS: "integration,mysql"
+            GO_VERSIONS: 1.21.0
       # testing
       # generate test data for integration tests
       - run: python3 tests/generate_random_data.py
@@ -576,7 +576,6 @@ jobs:
       - run: make docker-build
 
 workflows:
-  version: 2
   tests:
     jobs:
       - build_binaries
