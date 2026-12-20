@@ -100,7 +100,7 @@ func generateEntries(b *testing.B, format, path string, numberOfChains, numberOf
 	auditLogHandler, logFinalize := setupAuditLogHandler(b, format)
 	for i := 0; i < numberOfChains; i++ {
 		for i := 0; i < numberOfLinesInChain; i++ {
-			log.Infof("Test message " + strconv.Itoa(i))
+			log.Info("Test message " + strconv.Itoa(i))
 		}
 		auditLogHandler.FinalizeChain()
 	}

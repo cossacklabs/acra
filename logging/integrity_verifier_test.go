@@ -375,7 +375,7 @@ func generateRotatedLogs(tempLogDir, logFileName, format string, t *testing.T, r
 		// perform breaking current log chain by logs rotation
 		pointOfRotation := rand.Intn(NumberOfRandomMessagesInChain)
 		for j := 0; j < NumberOfRandomMessagesInChain; j++ {
-			log.Infof("Test message with random information: " + randomize())
+			log.Info("Test message with random information: " + randomize())
 			if j == pointOfRotation {
 				if rotationsPerformed < NumberOfRotations {
 					rotate(t, logFileName)
