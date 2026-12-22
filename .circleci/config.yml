@@ -1,11 +1,11 @@
-version: 2
+version: 2.1
 jobs:
   build_binaries:
     docker:
-      - image: cossacklabs/ci-py-go-themis:0.95.2
+      - image: cossacklabs/ci-py-go-themis:0.95.3
     environment:
       FILEPATH_ERROR_FLAG: /tmp/test_fail
-      GO_VERSIONS: 1.21.0
+      GO_VERSIONS: 1.26.12
     steps:
       # prepare
       - checkout
@@ -27,7 +27,7 @@ jobs:
 
   general_validation:
     docker:
-      - image: cossacklabs/ci-py-go-themis:0.95.2
+      - image: cossacklabs/ci-py-go-themis:0.95.3
       - image: cossacklabs/vault-ssl:1.6.2
         command: server -dev -dev-root-token-id="root_token"
         environment:
@@ -42,7 +42,7 @@ jobs:
                    '--port 0', '--tls-port 6380' ]
     environment:
       FILEPATH_ERROR_FLAG: /tmp/test_fail
-      GO_VERSIONS: 1.21.0
+      GO_VERSIONS: 1.26.12
       TEST_DB_PORT: "5432"
       TEST_RANDOM_DATA_FOLDER: /tmp/test_data
       TEST_TLS: "on"
@@ -72,16 +72,16 @@ jobs:
       - run:
           command: .circleci/check_gotest.sh
           environment:
-            - TEST_BUILD_TAGS: "integration,boltdb,redis,vault"
-            - TEST_EXTRA_BUILD_FLAGS: "-race"
-            - GO_VERSIONS: 1.21.0
+            TEST_BUILD_TAGS: "integration,boltdb,redis,vault"
+            TEST_EXTRA_BUILD_FLAGS: "-race"
+            GO_VERSIONS: 1.26.12
       # run tests with redis + tls using separate redis' container with tls
       - run:
           command: .circleci/check_gotest.sh
           environment:
-            - GO_VERSIONS: 1.21.0
-            - TEST_REDIS_HOSTPORT: "localhost:6380"
-            - TEST_BUILD_TAGS: "integration,redis,tls"
+            GO_VERSIONS: 1.26.12
+            TEST_REDIS_HOSTPORT: "localhost:6380"
+            TEST_BUILD_TAGS: "integration,redis,tls"
       # check python wrapper
       - run: PYTHONPATH=`pwd`/wrappers/python python3 wrappers/python/acrawriter/tests.py
 
@@ -92,7 +92,7 @@ jobs:
 
   postgresql-ssl:
     docker:
-      - image: cossacklabs/ci-py-go-themis:0.95.2
+      - image: cossacklabs/ci-py-go-themis:0.95.3
       - image: cossacklabs/postgresql-ssl:11-1
         environment:
           POSTGRES_PASSWORD: test
@@ -105,7 +105,7 @@ jobs:
       TEST_DB_NAME: test
       TEST_DB_PORT: "5432"
       FILEPATH_ERROR_FLAG: /tmp/test_fail
-      GO_VERSIONS: 1.21.0
+      GO_VERSIONS: 1.26.12
       TEST_RANDOM_DATA_FOLDER: /tmp/test_data
       TEST_TLS: "on"
       TEST_REDIS: "on"
@@ -125,8 +125,8 @@ jobs:
       - run:
           command: .circleci/check_gotest.sh
           environment:
-            - TEST_BUILD_TAGS: "integration,postgresql"
-            - GO_VERSIONS: 1.21.0
+            TEST_BUILD_TAGS: "integration,postgresql"
+            GO_VERSIONS: 1.26.12
       # each iteration pass to test different ports for forks to avoid problems with TCP TIME WAIT between tests
       - run:
           name: Integration tests (keystore v1)
@@ -149,7 +149,7 @@ jobs:
 
   postgresql:
     docker:
-      - image: cossacklabs/ci-py-go-themis:0.95.2
+      - image: cossacklabs/ci-py-go-themis:0.95.3
       - image: postgres:11-alpine
         environment:
           POSTGRES_PASSWORD: test
@@ -162,7 +162,7 @@ jobs:
       TEST_DB_NAME: test
       TEST_DB_PORT: "5432"
       FILEPATH_ERROR_FLAG: /tmp/test_fail
-      GO_VERSIONS: 1.21.0
+      GO_VERSIONS: 1.26.12
       TEST_RANDOM_DATA_FOLDER: /tmp/test_data
       TEST_TLS: "off"
       TEST_REDIS: "on"
@@ -179,8 +179,8 @@ jobs:
       - run:
           command: .circleci/check_gotest.sh
           environment:
-            - TEST_BUILD_TAGS: "integration,postgresql"
-            - GO_VERSIONS: 1.21.0
+            TEST_BUILD_TAGS: "integration,postgresql"
+            GO_VERSIONS: 1.26.12
       # testing
       # generate test data for integration tests
       - run: python3 tests/generate_random_data.py
@@ -206,7 +206,7 @@ jobs:
 
   postgresql-integrations:
     docker:
-      - image: cossacklabs/ci-py-go-themis:0.95.2
+      - image: cossacklabs/ci-py-go-themis:0.95.3
       - image: nsmithuk/local-kms:3.11.2
       - image: consul:1.13
       - image: cossacklabs/postgresql-ssl:11-1
@@ -225,7 +225,7 @@ jobs:
       TEST_DB_NAME: test
       TEST_DB_PORT: "5432"
       FILEPATH_ERROR_FLAG: /tmp/test_fail
-      GO_VERSIONS: 1.21.0
+      GO_VERSIONS: 1.26.12
       TEST_RANDOM_DATA_FOLDER: /tmp/test_data
       TEST_TLS: "on"
       TEST_WITH_VAULT: "on"
@@ -265,7 +265,7 @@ jobs:
 
   postgresql-integrations-ssl:
     docker:
-      - image: cossacklabs/ci-py-go-themis:0.95.2
+      - image: cossacklabs/ci-py-go-themis:0.95.3
       - image: cossacklabs/postgresql-ssl:11-1
         environment:
           POSTGRES_PASSWORD: test
@@ -285,7 +285,7 @@ jobs:
       TEST_DB_NAME: test
       TEST_DB_PORT: "5432"
       FILEPATH_ERROR_FLAG: /tmp/test_fail
-      GO_VERSIONS: 1.21.0
+      GO_VERSIONS: 1.26.12
       TEST_RANDOM_DATA_FOLDER: /tmp/test_data
       TEST_TLS: "on"
       TEST_WITH_VAULT: "on"
@@ -326,7 +326,7 @@ jobs:
 
   mariadb-ssl:
     docker:
-      - image: cossacklabs/ci-py-go-themis:0.95.2
+      - image: cossacklabs/ci-py-go-themis:0.95.3
       # use the same credentials for mysql db as for postgresql (which support was added first)
       # has latest tag on 2018.03.29
       - image: cossacklabs/mariadb-ssl:10.7.1
@@ -382,7 +382,7 @@ jobs:
 
   mariadb:
     docker:
-      - image: cossacklabs/ci-py-go-themis:0.95.2
+      - image: cossacklabs/ci-py-go-themis:0.95.3
       # use the same credentials for mysql db as for postgresql (which support was added first)
       # has latest tag on 2018.03.29
       - image: mariadb:latest
@@ -398,7 +398,7 @@ jobs:
       TEST_DB_NAME: test
       TEST_DB_PORT: "3306"
       FILEPATH_ERROR_FLAG: /tmp/test_fail
-      GO_VERSIONS: 1.21.0
+      GO_VERSIONS: 1.26.12
       TEST_MYSQL: "true"
       TEST_MARIADB: "true"
       TEST_RANDOM_DATA_FOLDER: /tmp/test_data
@@ -417,8 +417,8 @@ jobs:
       - run:
           command: .circleci/check_gotest.sh
           environment:
-            - TEST_BUILD_TAGS: "integration,mysql"
-            - GO_VERSIONS: 1.21.0
+            TEST_BUILD_TAGS: "integration,mysql"
+            GO_VERSIONS: 1.26.12
       # testing
       # generate test data for integration tests
       - run: python3 tests/generate_random_data.py
@@ -444,7 +444,7 @@ jobs:
 
   mysql-ssl:
     docker:
-      - image: cossacklabs/ci-py-go-themis:0.95.2
+      - image: cossacklabs/ci-py-go-themis:0.95.3
       # use the same credentials for mysql db as for postgresql (which support was added first)
       # has latest tag on 2018.03.29
       - image: cossacklabs/mysql-ssl:5.7.31-1
@@ -499,7 +499,7 @@ jobs:
 
   mysql:
     docker:
-      - image: cossacklabs/ci-py-go-themis:0.95.2
+      - image: cossacklabs/ci-py-go-themis:0.95.3
       - image: mysql:5.7.25
         environment:
           MYSQL_DATABASE: test
@@ -513,7 +513,7 @@ jobs:
       TEST_DB_NAME: test
       TEST_DB_PORT: "3306"
       FILEPATH_ERROR_FLAG: /tmp/test_fail
-      GO_VERSIONS: 1.21.0
+      GO_VERSIONS: 1.26.12
       TEST_MYSQL: "true"
       TEST_RANDOM_DATA_FOLDER: /tmp/test_data
       TEST_TLS: "off"
@@ -531,8 +531,8 @@ jobs:
       - run:
           command: .circleci/check_gotest.sh
           environment:
-            - TEST_BUILD_TAGS: "integration,mysql"
-            - GO_VERSIONS: 1.21.0
+            TEST_BUILD_TAGS: "integration,mysql"
+            GO_VERSIONS: 1.26.12
       # testing
       # generate test data for integration tests
       - run: python3 tests/generate_random_data.py
@@ -558,7 +558,7 @@ jobs:
 
   build_image:
     docker:
-      - image: cossacklabs/ci-py-go-themis:0.95.2
+      - image: cossacklabs/ci-py-go-themis:0.95.3
     steps:
       # prepare
       - checkout
@@ -576,7 +576,6 @@ jobs:
       - run: make docker-build
 
 workflows:
-  version: 2
   tests:
     jobs:
       - build_binaries

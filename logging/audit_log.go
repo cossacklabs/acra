@@ -150,44 +150,58 @@ func (f *AcraCryptoFormatter) SetCryptoKey(key []byte) (err error) {
 // AuditLogHandler is a coordinator of both formatter and writer objects. It's main purpose is 1) making
 // log entries formatting and writing atomically and 2) to provide convenient methods for audit log
 // functionality usage by acra services. It also guarantees that audit log chain can't be broken (started, but not finalized and vice versa)
+//
+// Formatting and writing happen together in Format, under the handler's own lock. Each entry's integrity
+// check depends on the previous entry, so entries must reach the writer in the order their checks were
+// calculated. Since logrus v1.10 the logger no longer holds its lock across Format and Write, so the
+// handler can't rely on it.
 type AuditLogHandler struct {
 	formatter *AcraCryptoFormatter
 	writer    io.Writer
-	mutex     sync.Mutex
-	key       []byte
-	entry     *log.Entry
+	// mutex serializes ResetChain/FinalizeChain calls
+	mutex sync.Mutex
+	// entryMutex makes formatting and writing of one entry atomic
+	entryMutex sync.Mutex
+	key        []byte
 }
 
 // NewAuditLogHandler creates new handler
 func NewAuditLogHandler(formatter *AcraCryptoFormatter, writer io.Writer) (*AuditLogHandler, error) {
-	handler := &AuditLogHandler{
-		formatter,
-		writer,
-		sync.Mutex{},
-		nil,
-		nil,
-	}
-	return handler, nil
+	return &AuditLogHandler{
+		formatter: formatter,
+		writer:    writer,
+	}, nil
 }
 
-// Write is a version of typical Write which is used by logrus with it's internal lock
+// Write passes input through to the underlying writer. Entries formatted by the handler are already written
+// in Format, so when the handler is also used as logrus output it receives only empty input from them.
 func (h *AuditLogHandler) Write(input []byte) (int, error) {
-	n, err := h.writer.Write(input)
-	if h.entry.Message == EndOfAuditLogChainMessage && h.key != nil {
-		// here we can guarantee that crypto key will be reset for next log entry,
-		// because this Write is called under logrus's lock
-		err := h.formatter.SetCryptoKey(h.key)
-		if err != nil {
-			return 0, err
+	if len(input) == 0 {
+		return 0, nil
+	}
+	return h.writer.Write(input)
+}
+
+// Format formats the entry, writes it to the underlying writer and returns empty output, so that logrus
+// doesn't write it again. Formatting and writing are done atomically to keep the audit log chain consistent.
+func (h *AuditLogHandler) Format(e *log.Entry) ([]byte, error) {
+	h.entryMutex.Lock()
+	defer h.entryMutex.Unlock()
+
+	formatted, err := h.formatter.Format(e)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := h.writer.Write(formatted); err != nil {
+		return nil, err
+	}
+	if e.Message == EndOfAuditLogChainMessage && h.key != nil {
+		// reset crypto key before any other entry is formatted, so that the next entry starts a new chain
+		if err := h.formatter.SetCryptoKey(h.key); err != nil {
+			return nil, err
 		}
 	}
-	return n, err
-}
-
-// Format is a version of typical Format which is used by logrus with it's internal lock
-func (h *AuditLogHandler) Format(e *log.Entry) ([]byte, error) {
-	h.entry = e
-	return h.formatter.Format(e)
+	return []byte{}, nil
 }
 
 // FinalizeChain finalizes current audit log chain

@@ -2531,11 +2531,8 @@ class TestPrometheusMetrics(AcraTranslatorMixin, BaseTestCase):
         check that output of prometheus exporter contains all labels
         """
         exporter_metrics = [
-            'go_memstats',
-            'go_threads',
-            'go_info',
-            'go_goroutines',
-            'go_gc_duration_seconds',
+            # all metrics of Go runtime, their list depends on versions of Go and prometheus client
+            'go_',
             'process_',
             'promhttp_',
         ]

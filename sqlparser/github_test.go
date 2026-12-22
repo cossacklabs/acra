@@ -50,8 +50,8 @@ func TestParsing(t *testing.T) {
 	}
 }
 
-// ExampleParse is the first example from the README.md.
-func ExampleParse() {
+// ExampleParser_Parse is the first example from the README.md.
+func ExampleParser_Parse() {
 	sql := "SELECT * FROM table WHERE a = 'abc'"
 	stmt, err := New(ModeStrict).Parse(sql)
 	if err != nil {

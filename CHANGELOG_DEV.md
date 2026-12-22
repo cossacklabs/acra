@@ -1,3 +1,9 @@
+# 0.97.0 - 2026-12-20
+- Updated minimal Go version to 1.26 and updated dependencies, including `github.com/sirupsen/logrus` v1.8.3 → v1.10.2.
+- Updated `AuditLogHandler`: it now formats and writes each entry atomically under its own lock in `Format`. Since logrus v1.10
+the logger no longer holds its lock across `Format` and `Write`, while each audit log entry's integrity check depends on the
+previous one, so entries must be written in the order their checks were calculated.
+
 # 0.97.0 - 2024-09-13
 - Split python `extended_example.py` into separate type awareness (`example_type_awareness.py`) and default transparent encryption (`extended_example.py`) examples.
 
