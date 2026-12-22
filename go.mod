@@ -12,7 +12,7 @@ require (
 	github.com/cossacklabs/themis/gothemis v0.15.0
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-redis/redis/v7 v7.4.1
-	github.com/go-sql-driver/mysql v1.11.0
+	github.com/go-sql-driver/mysql v1.9.3
 	github.com/golang/groupcache v0.0.0-20241129210726-2c02b8208cf8
 	github.com/golang/protobuf v1.5.4
 	github.com/hashicorp/consul/api v1.35.1
