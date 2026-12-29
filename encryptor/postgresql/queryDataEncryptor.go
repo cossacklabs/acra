@@ -119,6 +119,31 @@ func (encryptor *QueryDataEncryptor) encryptInsertQuery(ctx context.Context, ins
 						}
 					}
 				}
+			} else if source := findCTEValuesSource(insert); source != nil {
+				// The rows are staged in a VALUES-list CTE and inserted with
+				// "SELECT ... FROM <cte>", so the tuples of the CTE are processed
+				// instead of a VALUES list of the INSERT itself.
+				for _, item := range source.insertValues(insert, columnsName) {
+					value, columnName := item.value, item.columnName
+					expr := value.GetAConst()
+					if value.GetTypeCast() != nil {
+						expr = value.GetTypeCast().GetArg().GetAConst()
+					}
+
+					if value.GetParamRef() != nil && schema.NeedToEncrypt(columnName) {
+						setting := schema.GetColumnEncryptionSettings(columnName)
+						bindPlaceholders[int(value.GetParamRef().GetNumber()-1)] = setting
+						changed = true
+						continue
+					}
+
+					if changedValue, err := encryptor.encryptExpression(ctx, expr, schema, columnName); err != nil {
+						logrus.WithField(logging.FieldKeyEventCode, logging.EventCodeErrorEncryptorCantEncryptExpression).WithError(err).Errorln("Can't encrypt expression")
+						return changed, err
+					} else if changedValue {
+						changed = true
+					}
+				}
 			}
 		}
 	}
@@ -485,7 +510,8 @@ func (encryptor *QueryDataEncryptor) getInsertPlaceholders(ctx context.Context, 
 	// Walk through the query to find out which placeholders stand for which columns.
 	// Also count amount of passed value to validate that placeholder's index doesn't go out of this number
 	valuesCount := 0
-	for _, list := range insert.SelectStmt.GetSelectStmt().GetValuesLists() {
+	valuesLists := insert.SelectStmt.GetSelectStmt().GetValuesLists()
+	for _, list := range valuesLists {
 		values := list.GetList().GetItems()
 		valuesCount += len(values)
 		for i, value := range values {
@@ -496,6 +522,30 @@ func (encryptor *QueryDataEncryptor) getInsertPlaceholders(ctx context.Context, 
 			err := encryptor.updatePlaceholderMap(valuesCount, placeholders, int(value.GetParamRef().GetNumber()), columns[i])
 			if err != nil {
 				return nil, err
+			}
+		}
+	}
+	if len(valuesLists) == 0 {
+		// INSERT ... SELECT ... FROM <cte> stages its rows in a VALUES-list CTE,
+		// so the placeholders are looked up in the tuples of the CTE.
+		if source := findCTEValuesSource(insert); source != nil {
+			values := source.insertValues(insert, columns)
+			// Placeholders can be used outside of the CTE as well (e.g. "SELECT ..., $1 FROM <cte>"),
+			// so the highest referenced number bounds the amount of values instead of their count.
+			valuesCount := 0
+			for _, item := range values {
+				if number := int(item.value.GetParamRef().GetNumber()); number > valuesCount {
+					valuesCount = number
+				}
+			}
+			for _, item := range values {
+				if item.value.GetParamRef() == nil {
+					continue
+				}
+				err := encryptor.updatePlaceholderMap(valuesCount, placeholders, int(item.value.GetParamRef().GetNumber()), item.columnName)
+				if err != nil {
+					return nil, err
+				}
 			}
 		}
 	}
